@@ -1,0 +1,20 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Environment variables
+.env
+.env.local
+
+# Editor directories
+.vscode
+.idea
+.cursor
+
+# OS files
+.DS_Store
+Thumbs.db
+
+pnpm-lock.yaml

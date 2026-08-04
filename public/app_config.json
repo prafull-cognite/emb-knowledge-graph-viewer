@@ -1,0 +1,47 @@
+{
+  "search": {
+    "resultLimit": 30,
+    "defaultSearchLimit": 50
+  },
+  "expansion": {
+    "nodeLimit": 100,
+    "edgeLimit": 100,
+    "directRelationLimit": 100,
+    "reverseDirectRelationLimit": 100,
+    "defaultHops": 1,
+    "maxHops": 5
+  },
+  "enrich": {
+    "inspectBatchSize": 1000,
+    "maxRounds": 10,
+    "limitBuffer": 10
+  },
+  "dataModels": {
+    "listLimit": 100
+  },
+  "cache": {
+    "defaultStaleTimeMs": 300000,
+    "defaultGcTimeMs": 600000,
+    "dataModelStaleTimeMs": 600000,
+    "viewDefinitionStaleTimeMs": 600000
+  },
+  "graph": {
+    "layout": {
+      "animationDuration": 300,
+      "nodeSpacing": 40,
+      "edgeLength": 120,
+      "maxSimulationTime": 2000,
+      "padding": 40,
+      "fitPadding": 55
+    },
+    "zoom": {
+      "min": 0.1,
+      "max": 5,
+      "wheelSensitivity": 0.9
+    }
+  },
+  "defaults": {
+    "inspectAndEnrich": true,
+    "excludedRelations": "source,assetReference,partReference,front,back,left,right,top,bottom,object3D,thumbnail,model3D,collection360,station360,cadNodes,pointCloudVolumes,revisions,collections,root,path,assetClass,type,equipmentType,category,stateSet,equipment,activities"
+  }
+}

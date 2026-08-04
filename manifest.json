@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "permissions": {
+    "network": [
+      {
+        "sources": ["https://fonts.googleapis.com", "https://fonts.gstatic.com"],
+        "directives": ["style-src", "font-src", "connect-src"]
+      }
+    ]
+  }
+}
