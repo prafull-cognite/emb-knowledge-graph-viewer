@@ -1,0 +1,70 @@
+@import '@cognite/aura/styles.source.css';
+
+@source '../node_modules/@cognite/aura/dist/components';
+
+:root {
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-source-code-pro: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+/* Fusion-hosted apps run in an iframe — establish a full-height chain for flex + Pixi canvas. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+html,
+body {
+  overflow: hidden;
+}
+
+/* Thin native range slider: 2px track with filled progress, 12px thumb.
+   --slider-fill (percent) is set inline by SliderRow. */
+.slider-thin {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  background: transparent;
+  cursor: pointer;
+  --slider-track: color-mix(in srgb, var(--color-foreground, currentColor) 20%, transparent);
+  --slider-active: var(--color-primary-background, currentColor);
+}
+.slider-thin::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-active) var(--slider-fill, 0%),
+    var(--slider-track) var(--slider-fill, 0%)
+  );
+}
+.slider-thin::-moz-range-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--slider-track);
+}
+.slider-thin::-moz-range-progress {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--slider-active);
+}
+.slider-thin::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--slider-active);
+}
+.slider-thin::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--slider-active);
+}

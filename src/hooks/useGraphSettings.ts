@@ -19,6 +19,12 @@ function migrateSettings(stored: Partial<GraphSettings>): GraphSettings {
   if (version < GRAPH_SETTINGS_SCHEMA_VERSION) {
     merged.typeClusterStrength = DEFAULT_GRAPH_SETTINGS.typeClusterStrength;
     merged.schemaVersion = GRAPH_SETTINGS_SCHEMA_VERSION;
+    // v2+: reset filters that often blank the canvas after origin handoff (stale localStorage)
+    if (version < 3) {
+      merged.search = '';
+      merged.showOrphans = true;
+      merged.localDepth = null;
+    }
   }
 
   return merged;

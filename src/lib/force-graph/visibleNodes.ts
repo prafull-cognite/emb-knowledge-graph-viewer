@@ -69,6 +69,33 @@ export function computeVisibleNodeIds(
   return ids;
 }
 
+/** Count nodes that would actually be drawn after settings + legend filters. */
+export function countDrawableNodes(
+  nodes: GraphNode[],
+  connectivityEdges: GraphEdge[],
+  settings: VisibleNodeFilterSettings,
+  originNodeId: string | null | undefined,
+  hiddenNodeTypes: Set<string>,
+): number {
+  const visible = computeVisibleNodeIds(
+    nodes,
+    connectivityEdges,
+    settings,
+    originNodeId,
+  );
+  let count = 0;
+  for (const id of visible) {
+    const node = nodes.find((n) => n.id === id);
+    if (!node) continue;
+    if (filterNodesByLegendVisibility([node], hiddenNodeTypes).length > 0) {
+      count += 1;
+    } else if (originNodeId && id === originNodeId) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 /** Filter nodes for legend view-type visibility. Nodes without viewTypes stay visible. */
 export function filterNodesByLegendVisibility(
   nodes: GraphNode[],

@@ -23,7 +23,7 @@ export interface HostPageStateApi {
 }
 
 const DEFAULT_STATE: AppPageState = {
-  page: 'landing',
+  page: 'explorer',
   filterModel: null,
   filterView: null,
   selectedNodeId: null,

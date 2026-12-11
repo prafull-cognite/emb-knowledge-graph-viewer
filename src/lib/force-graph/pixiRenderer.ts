@@ -1,7 +1,10 @@
 /**
  * PixiJS v8 WebGL renderer for the force-directed graph.
  * Uses raw imperative Pixi (no @pixi/react — requires React 19).
+ *
+ * Fusion-hosted apps use a strict CSP without unsafe-eval — load the patch first.
  */
+import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 
@@ -13,10 +16,24 @@ import {
 
 const TOOLBAR_ZOOM_FACTOR = 1.9;
 const HIT_RADIUS_PADDING = 4;
+/** Cap bitmap text resolution so zoomed labels stay sharp without huge textures. */
+const LABEL_RESOLUTION_CAP = 4;
 
 function hexToNumber(hex: string): number {
   const parsed = parseInt(hex.replace('#', ''), 16);
   return Number.isFinite(parsed) ? parsed : 0x2563eb;
+}
+
+/**
+ * Pixi Text is a raster texture. Labels live under the Viewport, so zoom
+ * upscales that bitmap. Match texture resolution to DPR × zoom or labels
+ * look soft while vector nodes stay crisp.
+ */
+function labelTextureResolution(zoom: number): number {
+  const dpr = window.devicePixelRatio || 1;
+  const scaled = dpr * Math.max(1, zoom);
+  // Quantize to 0.5 steps so small zoom ticks do not constantly re-rasterize.
+  return Math.min(LABEL_RESOLUTION_CAP, Math.ceil(scaled * 2) / 2);
 }
 
 export function createPixiGraphRenderer(): PixiGraphRenderer {
@@ -191,6 +208,7 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
 
   const updateNodeLabels = (nodes: RenderNodeStyle[]) => {
     const activeIds = new Set(nodes.map((n) => n.id));
+    const textResolution = labelTextureResolution(viewport?.scale.x ?? 1);
 
     for (const id of nodeLabels.keys()) {
       if (!activeIds.has(id)) {
@@ -207,10 +225,13 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
       if (!label && labelsContainer) {
         label = new Text({
           text: style.label,
+          resolution: textResolution,
+          roundPixels: true,
           style: new TextStyle({
             fontSize: style.fontSize,
             fill: isDark ? 0xf8fafc : 0x111827,
             fontFamily: 'Inter, system-ui, sans-serif',
+            padding: 2,
           }),
         });
         label.anchor.set(0, 0.5);
@@ -227,6 +248,9 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
         label.style.fontSize = style.fontSize;
         label.style.fill = isDark ? 0xf8fafc : 0x111827;
         label.style.fontWeight = style.focusRingAlpha > 0.5 ? 'bold' : 'normal';
+        if (label.resolution !== textResolution) {
+          label.resolution = textResolution;
+        }
       }
     }
   };
@@ -309,6 +333,17 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
       canvas.releasePointerCapture(e.pointerId);
     });
 
+    // Without this, moving the pointer off-canvas (onto the sidebar, toolbar,
+    // a dropdown, or outside the window) leaves `hoveredNodeId` stuck on the
+    // last-hit node — pointermove never fires again to clear it — so every
+    // other node/edge stays dimmed with no way to trigger the undim animation.
+    canvas.addEventListener('pointerleave', () => {
+      if (!draggingNodeId) {
+        canvas.style.cursor = '';
+      }
+      onNodeHoverCb?.(null);
+    });
+
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   };
 
@@ -322,6 +357,9 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
         antialias: true,
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
+        roundPixels: true,
+        preference: 'webgl',
+        preferWebGLVersion: 2,
       });
       const canvas = app.canvas;
       canvas.style.display = 'block';
@@ -343,6 +381,14 @@ export function createPixiGraphRenderer(): PixiGraphRenderer {
         .wheel({ smooth: 3 })
         .decelerate()
         .clampZoom({ minScale: 0.1, maxScale: 5 });
+
+      // Keep label bitmap resolution in sync with zoom (Text textures do not
+      // auto-upgrade when the Viewport scales them).
+      viewport.on('zoomed', () => {
+        if (lastRenderNodes.length === 0) return;
+        updateNodeLabels(lastRenderNodes);
+        updateDebugInfo();
+      });
 
       app.stage.addChild(viewport);
 

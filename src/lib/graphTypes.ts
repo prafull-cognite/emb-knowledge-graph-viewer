@@ -42,6 +42,8 @@ export interface ViewPropertyDefinition {
   nullable?: boolean;
   /** For direct relations – the target view. */
   source?: ViewReference;
+  /** For edge connections – the edge view describing the connecting edge type. */
+  edgeSource?: ViewReference;
   /** Container mapping. */
   container?: {
     type: "container";

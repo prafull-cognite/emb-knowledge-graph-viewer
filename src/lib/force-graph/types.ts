@@ -25,7 +25,7 @@ export interface GraphSettings {
   schemaVersion: number;
 }
 
-export const GRAPH_SETTINGS_SCHEMA_VERSION = 1;
+export const GRAPH_SETTINGS_SCHEMA_VERSION = 3;
 
 export const DEFAULT_GRAPH_SETTINGS: GraphSettings = {
   search: '',

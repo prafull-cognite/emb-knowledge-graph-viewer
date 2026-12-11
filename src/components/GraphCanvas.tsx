@@ -43,10 +43,13 @@ import {
   mapSettingsToForceParams,
   nodeHighlightTargets,
   computeVisibleNodeIds,
+  countDrawableNodes,
+  filterNodesByLegendVisibility,
   readEdgeAnim,
   readNodeAnim,
   resolveEdgeEmphasis,
   stepHighlightAnimation,
+  waitForElementSize,
   type ForceLayoutEngine,
   type PixiGraphRenderer,
   type RenderEdgeStyle,
@@ -59,6 +62,8 @@ interface GraphCanvasProps {
   edges: GraphEdge[];
   /** Full graph edges for orphan/depth filters (legend may hide display edges). */
   connectivityEdges?: GraphEdge[];
+  /** Legend-hidden view types (origin and depth/orphan filters still apply to full store). */
+  hiddenNodeTypes?: Set<string>;
   selectedElementId: string | null;
   onSelectElement: (id: string | null, type: 'node' | 'edge' | null) => void;
   onExpandNode: (nodeId: string) => void;
@@ -69,6 +74,7 @@ interface GraphCanvasProps {
   isDark: boolean;
   isPropertyPanelOpen: boolean;
   originNodeId?: string | null;
+  onClearLegendFilters?: () => void;
 }
 
 export interface TooltipData {
@@ -86,6 +92,7 @@ export function GraphCanvas({
   nodes,
   edges,
   connectivityEdges,
+  hiddenNodeTypes,
   selectedElementId,
   onSelectElement,
   onExpandNode,
@@ -96,6 +103,7 @@ export function GraphCanvas({
   isDark,
   isPropertyPanelOpen,
   originNodeId,
+  onClearLegendFilters,
 }: GraphCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ForceLayoutEngine | null>(null);
@@ -103,8 +111,11 @@ export function GraphCanvas({
   const positionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
   const isRendererReadyRef = useRef(false);
   const prevGraphSizeRef = useRef({ nodes: 0, edges: 0 });
+  const lastContainerSizeRef = useRef({ width: 0, height: 0 });
 
-  const { settings } = useGraphSettingsContext();
+  const [rendererError, setRendererError] = useState<string | null>(null);
+
+  const { settings, updateSettings } = useGraphSettingsContext();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -129,6 +140,53 @@ export function GraphCanvas({
   const degreeMap = useMemo(() => buildDegreeMap(nodeIds, edges), [nodeIds, edges]);
 
   const edgeConnectivity = connectivityEdges ?? edges;
+  const legendHidden = hiddenNodeTypes ?? new Set<string>();
+
+  const nodePassesLegend = useCallback(
+    (node: GraphNode) => {
+      if (legendHidden.size === 0) return true;
+      return filterNodesByLegendVisibility([node], legendHidden).length > 0;
+    },
+    [legendHidden],
+  );
+
+  const drawableNodeCount = useMemo(
+    () =>
+      countDrawableNodes(
+        nodes,
+        edgeConnectivity,
+        {
+          search: settings.search,
+          showOrphans: settings.showOrphans,
+          localDepth: settings.localDepth,
+        },
+        originNodeId,
+        legendHidden,
+      ),
+    [
+      nodes,
+      edgeConnectivity,
+      settings.search,
+      settings.showOrphans,
+      settings.localDepth,
+      originNodeId,
+      legendHidden,
+    ],
+  );
+
+  const filterRecoveryRef = useRef(false);
+  useEffect(() => {
+    if (nodes.length === 0 || drawableNodeCount > 0 || filterRecoveryRef.current) {
+      return;
+    }
+    filterRecoveryRef.current = true;
+    updateSettings({
+      search: '',
+      showOrphans: true,
+      localDepth: null,
+    });
+    onClearLegendFilters?.();
+  }, [nodes.length, drawableNodeCount, updateSettings, onClearLegendFilters]);
 
   const visibleNodeIds = useMemo(
     () =>
@@ -144,7 +202,6 @@ export function GraphCanvas({
       ),
     [
       nodes,
-      edges,
       edgeConnectivity,
       settings.search,
       settings.showOrphans,
@@ -152,6 +209,11 @@ export function GraphCanvas({
       originNodeId,
     ],
   );
+
+  const selectedNodeIdForHighlight = useMemo(() => {
+    if (!selectedElementId) return null;
+    return nodes.some((n) => n.id === selectedElementId) ? selectedElementId : null;
+  }, [selectedElementId, nodes]);
 
   const highlightNeighbours = useMemo(() => {
     const activeId = selectedElementId ?? hoveredNodeId;
@@ -174,7 +236,7 @@ export function GraphCanvas({
     const emphasisMap = buildEmphasisMap(
       [...visibleNodeIds],
       {
-        selectedId: selectedElementId,
+        selectedId: selectedNodeIdForHighlight,
         hoveredId: hoveredNodeId,
         neighbours: highlightNeighbours,
       },
@@ -185,6 +247,7 @@ export function GraphCanvas({
     const renderNodes: RenderNodeStyle[] = [];
     for (const node of nodes) {
       if (!visibleNodeIds.has(node.id)) continue;
+      if (!nodePassesLegend(node) && node.id !== originNodeId) continue;
       const pos = posMap.get(node.id) ?? { x: 0, y: 0 };
       const degree = degreeMap.get(node.id) ?? 0;
       const isOrigin = node.id === originNodeId;
@@ -262,11 +325,13 @@ export function GraphCanvas({
     visibleNodeIds,
     selectedElementId,
     hoveredNodeId,
+    selectedNodeIdForHighlight,
     highlightNeighbours,
     degreeMap,
     originNodeId,
     isDark,
     settings,
+    nodePassesLegend,
   ]);
 
   const computeHighlightTargets = useCallback(() => {
@@ -275,7 +340,7 @@ export function GraphCanvas({
     const emphasisMap = buildEmphasisMap(
       [...visibleNodeIds],
       {
-        selectedId: selectedElementId,
+        selectedId: selectedNodeIdForHighlight,
         hoveredId: hoveredNodeId,
         neighbours: highlightNeighbours,
       },
@@ -307,6 +372,7 @@ export function GraphCanvas({
     visibleNodeIds,
     selectedElementId,
     hoveredNodeId,
+    selectedNodeIdForHighlight,
     highlightNeighbours,
     edges,
     settings.textFadeThreshold,
@@ -367,7 +433,7 @@ export function GraphCanvas({
       const renderer = rendererRef.current;
       if (!engine || !renderer || !isRendererReadyRef.current) return;
 
-      engine.setGraph(nodes, edges);
+      engine.setGraph(nodes, edgeConnectivity);
       engine.setParams(mapSettingsToForceParams(settingsRef.current));
 
       for (const [id, pos] of engine.getNodePositions()) {
@@ -387,7 +453,7 @@ export function GraphCanvas({
         });
       }
     },
-    [nodes, edges],
+    [nodes, edges, edgeConnectivity],
   );
 
   const loadGraphDataRef = useRef(loadGraphData);
@@ -406,78 +472,95 @@ export function GraphCanvas({
     let disposed = false;
 
     const init = async () => {
-      const renderer = createPixiGraphRenderer();
-      await renderer.init(containerRef.current!, isDark);
+      const container = containerRef.current;
+      if (!container) return;
 
-      if (disposed) {
-        renderer.dispose();
-        return;
-      }
+      try {
+        setRendererError(null);
+        const renderer = createPixiGraphRenderer();
+        const { width, height } = await waitForElementSize(container);
+        await renderer.init(container, isDark);
 
-      rendererRef.current = renderer;
-      const engine = createForceLayoutEngine();
-      engineRef.current = engine;
-
-      engine.onTick((simNodes) => {
-        for (const sn of simNodes) {
-          positionsRef.current.set(sn.id, { x: sn.x, y: sn.y });
-        }
-        refreshRenderRef.current(false);
-      });
-
-      renderer.onNodeClick((id) => {
-        onSelectElementRef.current(id, 'node');
-        setContextMenu(null);
-      });
-
-      renderer.onNodeDoubleClick((id) => {
-        onExpandNodeRef.current(id);
-      });
-
-      renderer.onNodeRightClick((id, sx, sy) => {
-        setContextMenu({ x: sx, y: sy, nodeId: id });
-      });
-
-      renderer.onBackgroundClick(() => {
-        onSelectElementRef.current(null, null);
-        setContextMenu(null);
-      });
-
-      renderer.onNodeHover((id) => {
-        if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-        if (!id) {
-          setHoveredNodeId(null);
-          setTooltip(null);
+        if (disposed) {
+          renderer.dispose();
           return;
         }
-        setHoveredNodeId(id);
-        tooltipTimerRef.current = setTimeout(() => {
-          const node = nodeMapRef.current.get(id);
-          if (!node) return;
-          const pos = positionsRef.current.get(id);
-          if (!pos) return;
-          const screen = renderer.worldToScreen(pos.x, pos.y);
-          setTooltip({
-            x: screen.x,
-            y: screen.y,
-            label: node.label,
-            viewTypes: node.viewTypes,
-            properties: node.properties,
-            type: 'node',
-          });
-        }, 200);
-      });
 
-      renderer.onNodeDrag((id, wx, wy) => {
-        engine.setFixed(id, wx, wy);
-      });
+        rendererRef.current = renderer;
+        const engine = createForceLayoutEngine();
+        engineRef.current = engine;
 
-      renderer.onNodeDragEnd((id) => {
-        engine.releaseFixed(id);
-      });
+        engine.onTick((simNodes) => {
+          for (const sn of simNodes) {
+            positionsRef.current.set(sn.id, { x: sn.x, y: sn.y });
+          }
+          refreshRenderRef.current(false);
+        });
 
-      isRendererReadyRef.current = true;
-      loadGraphDataRef.current(true);
+        renderer.onNodeClick((id) => {
+          onSelectElementRef.current(id, 'node');
+          setContextMenu(null);
+        });
+
+        renderer.onNodeDoubleClick((id) => {
+          onExpandNodeRef.current(id);
+        });
+
+        renderer.onNodeRightClick((id, sx, sy) => {
+          setContextMenu({ x: sx, y: sy, nodeId: id });
+        });
+
+        renderer.onBackgroundClick(() => {
+          onSelectElementRef.current(null, null);
+          setContextMenu(null);
+        });
+
+        renderer.onNodeHover((id) => {
+          if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
+          if (!id) {
+            setHoveredNodeId(null);
+            setTooltip(null);
+            return;
+          }
+          setHoveredNodeId(id);
+          tooltipTimerRef.current = setTimeout(() => {
+            const node = nodeMapRef.current.get(id);
+            if (!node) return;
+            const pos = positionsRef.current.get(id);
+            if (!pos) return;
+            const screen = renderer.worldToScreen(pos.x, pos.y);
+            setTooltip({
+              x: screen.x,
+              y: screen.y,
+              label: node.label,
+              viewTypes: node.viewTypes,
+              properties: node.properties,
+              type: 'node',
+            });
+          }, 200);
+        });
+
+        renderer.onNodeDrag((id, wx, wy) => {
+          engine.setFixed(id, wx, wy);
+        });
+
+        renderer.onNodeDragEnd((id) => {
+          engine.releaseFixed(id);
+        });
+
+        isRendererReadyRef.current = true;
+        lastContainerSizeRef.current = { width, height };
+        if (width > 0 && height > 0) {
+          renderer.resize(width, height);
+        }
+        loadGraphDataRef.current(true);
+      } catch (err) {
+        if (!disposed) {
+          const message =
+            err instanceof Error ? err.message : 'Failed to initialize graph renderer';
+          setRendererError(message);
+        }
+      }
     };
 
     void init();
@@ -533,12 +616,38 @@ export function GraphCanvas({
       const entry = entries[0];
       if (!entry) return;
       const { width, height } = entry.contentRect;
+      const prev = lastContainerSizeRef.current;
+      lastContainerSizeRef.current = { width, height };
+
       rendererRef.current?.resize(width, height);
+
+      const gainedSize =
+        (prev.width === 0 || prev.height === 0) && width > 0 && height > 0;
+      if (gainedSize && isRendererReadyRef.current) {
+        refreshRenderRef.current();
+        requestAnimationFrame(() => {
+          rendererRef.current?.fitToContent(55);
+        });
+      }
     });
 
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
+
+  // Fit viewport when drawable nodes appear after renderer is ready
+  useEffect(() => {
+    if (
+      !isRendererReadyRef.current ||
+      drawableNodeCount === 0 ||
+      nodes.length === 0
+    ) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      rendererRef.current?.fitToContent(55);
+    });
+  }, [drawableNodeCount, nodes.length]);
 
   // Kick highlight animation on hover / selection change
   useEffect(() => {
@@ -582,10 +691,10 @@ export function GraphCanvas({
   }, []);
 
   return (
-    <div className="relative h-full w-full" onClick={handleContainerClick}>
+    <div className="relative h-full min-h-0 w-full min-w-0" onClick={handleContainerClick}>
       <div
         ref={containerRef}
-        className={`h-full w-full ${isDark ? 'graph-bg-dark' : 'graph-bg-light'}`}
+        className={`h-full min-h-0 w-full min-w-0 ${isDark ? 'graph-bg-dark' : 'graph-bg-light'}`}
       />
 
       {tooltip && (
@@ -597,17 +706,34 @@ export function GraphCanvas({
       )}
 
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/40 backdrop-blur-[2px]">
-          <div className="flex items-center gap-2 rounded-xl border bg-card-background px-5 py-3 backdrop-blur-md">
+        <div className="absolute inset-0 flex items-center justify-center bg-background/40">
+          <div className="flex items-center gap-2 rounded-xl border bg-card-background px-5 py-3 shadow-lg">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-background border-t-transparent" />
             <span className="text-sm font-medium">Querying CDF...</span>
           </div>
         </div>
       )}
 
+      {rendererError && (
+        <div className="absolute left-1/2 top-4 z-40 max-w-md -translate-x-1/2 rounded-xl border border-destructive/30 bg-background px-4 py-2.5 text-xs text-destructive shadow-lg">
+          Graph renderer failed: {rendererError}
+        </div>
+      )}
+
       {error && (
-        <div className="absolute left-1/2 top-4 z-40 max-w-sm -translate-x-1/2 rounded-xl border border-destructive/30 bg-background/95 px-4 py-2.5 text-xs text-destructive backdrop-blur-md">
+        <div className="absolute left-1/2 top-4 z-40 max-w-sm -translate-x-1/2 rounded-xl border border-destructive/30 bg-background px-4 py-2.5 text-xs text-destructive shadow-lg">
           {error}
+        </div>
+      )}
+
+      {nodes.length > 0 && drawableNodeCount === 0 && !isLoading && !error && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="rounded-xl border bg-card-background px-5 py-3 text-center shadow-lg">
+            <p className="text-sm font-medium">All nodes hidden by graph filters</p>
+            <p className="mt-1 text-xs text-foreground/60">
+              Open Graph Settings and clear search, depth, or orphan filters
+            </p>
+          </div>
         </div>
       )}
 
@@ -641,7 +767,7 @@ export function GraphCanvas({
       )}
 
       <div
-        className={`absolute bottom-4 flex items-center gap-0.5 rounded-xl border bg-card-background p-1 backdrop-blur-md transition-[right] duration-300 ${
+        className={`absolute bottom-4 flex items-center gap-0.5 rounded-xl border bg-card-background p-1 shadow-lg transition-[right] duration-300 ${
           isPropertyPanelOpen ? 'right-[388px]' : 'right-4'
         }`}
       >

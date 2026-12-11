@@ -2,6 +2,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { DataModelInfo } from '@/lib/graphTypes';
 import { dataModelInfoKey } from '@/lib/landing/overviewDataModelFilter';
 
@@ -20,6 +21,7 @@ export function LandingOverlay({
   selectedModelKeys,
   onToggleModel,
   onReveal,
+  onOpen2DViewer,
 }: {
   revealed: boolean;
   canReveal: boolean;
@@ -35,6 +37,7 @@ export function LandingOverlay({
   selectedModelKeys: string[];
   onToggleModel: (modelKey: string) => void;
   onReveal: () => void;
+  onOpen2DViewer: () => void;
 }) {
   const [minimized, setMinimized] = useState(false);
 
@@ -50,15 +53,24 @@ export function LandingOverlay({
   if (minimized) {
     return (
       <div className="pointer-events-none absolute inset-0 z-10 flex items-start justify-end">
-        <button
-          type="button"
-          onClick={() => setMinimized(false)}
-          className="pointer-events-auto m-6 flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white/70 backdrop-blur-sm hover:bg-white/15 hover:text-white"
-          aria-label="Expand panel"
-        >
-          <ChevronRight className="h-3.5 w-3.5" />
-          Graph Viewer
-        </button>
+        <div className="pointer-events-auto m-6 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white/70 hover:bg-white/15 hover:text-white"
+            aria-label="Expand panel"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+            Graph Viewer
+          </button>
+          <button
+            type="button"
+            onClick={onOpen2DViewer}
+            className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white/70 hover:bg-white/15 hover:text-white"
+          >
+            Open 2D viewer
+          </button>
+        </div>
       </div>
     );
   }
@@ -110,11 +122,11 @@ export function LandingOverlay({
             ) : dataModels.length === 0 ? (
               <p className="px-5 py-4 text-xs text-foreground/50">No data models found in this project.</p>
             ) : (
-              <ul
-                className="max-h-56 overflow-y-auto"
-                role="group"
-                aria-label="Data models"
-              >
+              <ScrollArea className="h-56">
+                <ul
+                  role="group"
+                  aria-label="Data models"
+                >
                 {dataModels.map((model, i) => {
                   const key = dataModelInfoKey(model);
                   const checked = selectedModelKeys.includes(key);
@@ -147,7 +159,8 @@ export function LandingOverlay({
                     </li>
                   );
                 })}
-              </ul>
+                </ul>
+              </ScrollArea>
             )}
           </div>
 
@@ -210,6 +223,9 @@ export function LandingOverlay({
             ) : null}
             <Button className="w-full" size="lg" disabled={!canReveal} onClick={onReveal}>
               {isLoading ? 'Loading...' : 'See the knowledge graph'}
+            </Button>
+            <Button className="mt-2 w-full" variant="outline" size="lg" onClick={onOpen2DViewer}>
+              Open 2D viewer
             </Button>
           </div>
         </div>

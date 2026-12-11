@@ -1,6 +1,7 @@
 import { useCogniteSdk } from '@cognite/app-sdk/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { ProjectGraphProvider, useProjectGraphStorage } from '@/contexts/ProjectGraphContext';
 import { useDataModels } from '@/hooks/useDataModels';
 import { landingNodeToOriginEntry } from '@/hooks/useOriginHandoff';
@@ -13,6 +14,7 @@ import type { AppPageState } from '@/hooks/usePageState';
 import { appConfig } from '@/lib/appConfig';
 import { deriveOverviewDisplayState } from '@/lib/landing/overviewState';
 import { dataModelInfoKey } from '@/lib/landing/overviewDataModelFilter';
+import { nodeIsVisibleInOverview } from '@/lib/landing/graphFilter';
 import { getNodeDescription } from '@/lib/landing/nodeDetails';
 import type { GraphNode, OriginEntry } from '@/lib/graphTypes';
 
@@ -110,7 +112,7 @@ function LandingPageContent({
   const landing = useLandingViewModel({
     nodeCount: graph.nodeCount,
     isLoading: graph.isLoading,
-    onNavigateExplorer: () => undefined,
+    onNavigateExplorer: onOpenBareExplorer,
   });
 
   const handleToggleModel = useCallback(
@@ -169,6 +171,39 @@ function LandingPageContent({
       }),
     [graph.isLoading, graph.nodeCount, graph.loadError, graph.progress],
   );
+
+  useEffect(() => {
+    if (!landing.revealed || graph.nodeCount === 0) {
+      return;
+    }
+    if (!pageState.filterModel && !pageState.filterView) {
+      return;
+    }
+    const visibleCount = graph.nodes.filter((node) =>
+      nodeIsVisibleInOverview(node, {
+        filterModel: pageState.filterModel,
+        filterView: pageState.filterView,
+        showIsolatedNodes: pageState.showIsolatedNodes,
+        dataModels,
+        views: filterViews,
+        links: graph.links,
+      }),
+    ).length;
+    if (visibleCount === 0) {
+      onPageStateChange({ filterModel: null, filterView: null });
+    }
+  }, [
+    landing.revealed,
+    graph.nodeCount,
+    graph.nodes,
+    graph.links,
+    pageState.filterModel,
+    pageState.filterView,
+    pageState.showIsolatedNodes,
+    filterViews,
+    dataModels,
+    onPageStateChange,
+  ]);
 
   if (webglLost) {
     return (
@@ -252,7 +287,20 @@ function LandingPageContent({
         selectedModelKeys={selectedModelKeys}
         onToggleModel={handleToggleModel}
         onReveal={landing.reveal}
+        onOpen2DViewer={landing.goToExplorer}
       />
+      {landing.revealed ? (
+        <div className="pointer-events-none absolute right-4 top-4 z-30">
+          <Button
+            variant="outline"
+            size="sm"
+            className="pointer-events-auto shadow-lg"
+            onClick={onOpenBareExplorer}
+          >
+            Open 2D viewer
+          </Button>
+        </div>
+      ) : null}
       {landing.revealed ? (
         <LoadProgress
           nodeCount={graph.nodeCount}

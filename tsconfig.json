@@ -27,6 +27,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*CognitePF4W0LZZ*"]
 }
 

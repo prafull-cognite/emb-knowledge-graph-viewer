@@ -5,6 +5,7 @@
 
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { GraphNode, GraphEdge } from "@/lib/graphTypes";
 import {
@@ -97,7 +98,7 @@ export function Sidebar({
 
   return (
     <div
-      className={`absolute left-3 top-3 z-30 flex h-auto max-h-[calc(100%-1.5rem)] min-h-0 w-[280px] max-w-[min(320px,calc(100%-1.5rem))] resize-x flex-col overflow-hidden rounded-xl border bg-card-background backdrop-blur-md transition-all duration-300 ${
+      className={`absolute left-3 top-3 z-30 flex h-auto max-h-[calc(100%-1.5rem)] min-h-0 w-[280px] max-w-[min(320px,calc(100%-1.5rem))] resize-x flex-col overflow-hidden rounded-xl border bg-card-background shadow-lg transition-all duration-300 ${
         isOpen && hasContent
           ? "translate-x-0 opacity-100"
           : "-translate-x-[calc(100%+1rem)] opacity-0 pointer-events-none"
@@ -111,8 +112,8 @@ export function Sidebar({
       </div>
 
       <div className="relative min-h-0 flex-1">
-        <div className="legend-scrollbar max-h-[calc(100vh-5.5rem)] overflow-y-auto">
-          <div className="space-y-3 p-3 pr-5">
+        <ScrollArea className="max-h-[calc(100vh-5.5rem)]">
+          <div className="space-y-3 p-3">
           {/* Node View colours */}
           {viewLegend.length > 0 && (
             <div>
@@ -210,7 +211,7 @@ export function Sidebar({
             </>
           )}
           </div>
-        </div>
+        </ScrollArea>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-card-background to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-card-background to-transparent" />
       </div>

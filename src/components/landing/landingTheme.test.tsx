@@ -22,6 +22,7 @@ describe('landing theme tokens', () => {
         selectedModelKeys={[]}
         onToggleModel={() => undefined}
         onReveal={() => undefined}
+        onOpen2DViewer={() => undefined}
       />,
     );
     expect(overlay.querySelector('[data-testid="landing-overlay"]')).toBeTruthy();

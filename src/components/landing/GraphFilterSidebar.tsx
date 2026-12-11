@@ -1,6 +1,7 @@
 import { ChevronLeft, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { DataModelInfo, GraphNode, ViewDefinition } from '@/lib/graphTypes';
 import {
   countNodesPerModel,
@@ -54,7 +55,7 @@ export function GraphFilterSidebar({
 
   return (
     <aside
-      className="pointer-events-auto absolute left-4 top-4 z-20 w-56 rounded-lg border border-border/60 bg-card-background/90 shadow-md backdrop-blur-sm"
+      className="pointer-events-auto absolute left-4 top-4 z-20 w-56 rounded-lg border border-border bg-card-background shadow-lg"
       data-testid="graph-filter-sidebar"
     >
       {/* Header */}
@@ -94,7 +95,8 @@ export function GraphFilterSidebar({
       </div>
 
       {/* Tier 1: Models or Tier 2: Views */}
-      <div className="max-h-60 overflow-y-auto px-1.5 pb-2">
+      <ScrollArea className="h-60">
+        <div className="px-1.5 pb-2">
         {selectedModel ? (
           <ul className="space-y-0.5">
             {modelViews.map((view) => {
@@ -144,7 +146,8 @@ export function GraphFilterSidebar({
             })}
           </ul>
         )}
-      </div>
+        </div>
+      </ScrollArea>
 
       {/* Isolated nodes toggle */}
       <div className="border-t border-border/30 px-3 py-2">

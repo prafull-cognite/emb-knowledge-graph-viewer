@@ -27,3 +27,53 @@ export function zoomLod(zoom: number): 'high' | 'mid' | 'low' {
 export function showEdgeLabels(zoom: number): boolean {
   return zoom > 0.5;
 }
+
+export interface EdgeLabelCandidate {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  /** Type identity: assignment key, edge-type ref, or `dr:<label>` for direct relations. */
+  labelKey: string;
+  curveOffset: number;
+  showLabel: boolean;
+}
+
+export interface EdgeLabelDecision {
+  showLabel: boolean;
+  /** Total rendered edges in this (pair + type) group, for the `×N` suffix. */
+  labelCount: number;
+}
+
+/**
+ * At most one label per (source, target, type) group, placed on the median
+ * candidate of the fan. Prevents duplicate label piles for parallel same-type edges.
+ */
+export function aggregateEdgeLabels(
+  edges: EdgeLabelCandidate[],
+): Map<string, EdgeLabelDecision> {
+  const groups = new Map<string, EdgeLabelCandidate[]>();
+  for (const edge of edges) {
+    const key = `${edge.sourceId}\t${edge.targetId}\t${edge.labelKey}`;
+    const list = groups.get(key) ?? [];
+    list.push(edge);
+    groups.set(key, list);
+  }
+
+  const decisions = new Map<string, EdgeLabelDecision>();
+  for (const group of groups.values()) {
+    const candidates = group
+      .filter((e) => e.showLabel)
+      .sort((a, b) => a.curveOffset - b.curveOffset);
+    const representative =
+      candidates.length > 0
+        ? candidates[Math.floor(candidates.length / 2)]
+        : undefined;
+    for (const edge of group) {
+      decisions.set(edge.id, {
+        showLabel: edge.id === representative?.id,
+        labelCount: group.length,
+      });
+    }
+  }
+  return decisions;
+}

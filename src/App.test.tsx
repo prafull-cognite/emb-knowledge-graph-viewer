@@ -112,12 +112,14 @@ describe('App', () => {
     });
   });
 
-  it('renders landing page by default', async () => {
+  it('renders the 2D explorer by default', async () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Graph Viewer')).toBeInTheDocument();
+      expect(screen.getByTestId('graph-canvas')).toBeInTheDocument();
     });
+    expect(screen.getByRole('button', { name: '3D viewer' })).toBeInTheDocument();
+    expect(screen.queryByTestId('landing-page')).not.toBeInTheDocument();
     expect(appSdk.useCogniteSdk).toBeDefined();
   });
 

@@ -62,7 +62,7 @@ export function PropertyPanel({
 
   return (
     <div
-      className={`absolute right-3 top-3 z-30 flex h-[calc(100%-1.5rem)] w-[360px] flex-col overflow-hidden rounded-xl border bg-card-background backdrop-blur-md transition-all duration-300 ${
+      className={`absolute right-3 top-3 z-30 flex h-[calc(100%-1.5rem)] w-[360px] flex-col overflow-hidden rounded-xl border bg-card-background shadow-lg transition-all duration-300 ${
         isOpen
           ? "translate-x-0 opacity-100"
           : "translate-x-[calc(100%+1rem)] opacity-0"

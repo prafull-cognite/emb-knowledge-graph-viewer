@@ -36,6 +36,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={['sp_isa_manufacturing/ISA_Manufacturing/v1']}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -61,6 +62,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={['sp_isa_manufacturing/ISA_Manufacturing/v1']}
         onToggleModel={onToggleModel}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -86,6 +88,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={[]}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -106,6 +109,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={[]}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -127,6 +131,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={[]}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -148,6 +153,7 @@ describe('LandingOverlay', () => {
         selectedModelKeys={[]}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
@@ -168,9 +174,34 @@ describe('LandingOverlay', () => {
         selectedModelKeys={[]}
         onToggleModel={vi.fn()}
         onReveal={vi.fn()}
+        onOpen2DViewer={vi.fn()}
       />,
     );
 
     expect(screen.getByText(/Pick one or more data models/i)).toBeInTheDocument();
+  });
+
+  it('should open the 2D viewer without selecting a data model', async () => {
+    const onOpen2DViewer = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <LandingOverlay
+        revealed={false}
+        canReveal={false}
+        nodeCount={0}
+        maxNodes={3000}
+        isLoading={false}
+        loadError={null}
+        atNodeCap={false}
+        dataModels={dataModels}
+        selectedModelKeys={[]}
+        onToggleModel={vi.fn()}
+        onReveal={vi.fn()}
+        onOpen2DViewer={onOpen2DViewer}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open 2D viewer' }));
+    expect(onOpen2DViewer).toHaveBeenCalledOnce();
   });
 });

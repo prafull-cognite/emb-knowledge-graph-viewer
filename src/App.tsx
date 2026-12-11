@@ -25,7 +25,6 @@ import { useViewDefinitions ,
   buildViewInheritanceIndex,
 } from '@/hooks/useViewDefinitions';
 import { appConfig } from '@/lib/appConfig';
-import { filterNodesByLegendVisibility } from '@/lib/force-graph/visibleNodes';
 import { parseInstanceId } from '@/lib/graphTypes';
 import type {
   DataModelInfo,
@@ -628,17 +627,28 @@ function AppContent({
       const node = graphStore.nodes.get(nodeId);
       if (!node) return;
 
-      // Add to history
       originHistory.addOrigin(buildOriginEntry(node));
 
-      // Clear and re-add just this node
       graphStore.clearGraph();
       graphStore.addNodes([node]);
 
-      // Auto-expand
+      if (views.length > 0) {
+        const stored = graphStore.nodes.get(nodeId) ?? node;
+        const enrichResult = await graphQuery.enrichNodes([stored], views, viewIndex);
+        graphStore.addNodes(enrichResult.nodes);
+      }
+
       await handleExpandBothDirections(nodeId);
     },
-    [graphStore, originHistory, handleExpandBothDirections, buildOriginEntry],
+    [
+      graphStore,
+      originHistory,
+      handleExpandBothDirections,
+      buildOriginEntry,
+      graphQuery,
+      views,
+      viewIndex,
+    ],
   );
 
   /**
@@ -749,12 +759,6 @@ function AppContent({
     [graphStore.edges],
   );
 
-  // Filtered nodes: hide nodes whose ALL viewTypes are hidden
-  const filteredNodes = useMemo(
-    () => filterNodesByLegendVisibility(nodesArray, hiddenNodeTypes),
-    [nodesArray, hiddenNodeTypes],
-  );
-
   // Filtered edges: hide edges whose relation type is hidden
   const filteredEdges = useMemo(() => {
     if (hiddenRelationTypes.size === 0) return allEdgesArray;
@@ -769,9 +773,14 @@ function AppContent({
     });
   }, [allEdgesArray, hiddenRelationTypes]);
 
+  const clearLegendFilters = useCallback(() => {
+    setHiddenNodeTypes(new Set());
+    setHiddenRelationTypes(new Set());
+  }, []);
+
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-screen w-full flex-col bg-background">
+      <div className="flex h-full min-h-0 w-full flex-col bg-background">
         {/* Top Command Bar */}
         <CommandBar
           dataModels={dataModels}
@@ -803,12 +812,13 @@ function AppContent({
         />
 
         {/* Main area: full-bleed graph with floating panels */}
-        <main className="relative flex-1 overflow-hidden">
+        <main className="relative min-h-0 flex-1 overflow-hidden">
           {/* Graph canvas (fills entire area) */}
           <GraphCanvas
-            nodes={filteredNodes}
+            nodes={nodesArray}
             edges={filteredEdges}
             connectivityEdges={allEdgesArray}
+            hiddenNodeTypes={hiddenNodeTypes}
             selectedElementId={graphStore.selectedElementId}
             onSelectElement={handleSelectElement}
             onExpandNode={handleExpandBothDirections}
@@ -819,6 +829,7 @@ function AppContent({
             isDark={resolvedTheme === 'dark'}
             isPropertyPanelOpen={isPropertyPanelOpen}
             originNodeId={originHistory.origins[0]?.id ?? null}
+            onClearLegendFilters={clearLegendFilters}
           />
 
           <GraphSettingsPanel
@@ -921,7 +932,13 @@ function AppShell() {
     (origin: Omit<OriginEntry, 'timestamp'>) => {
       setPendingOrigin(origin);
       setLandingLoadMode('returned');
-      setPageState({ ...state, page: 'explorer' });
+      setPageState({
+        ...state,
+        page: 'explorer',
+        filterModel: null,
+        filterView: null,
+        selectedNodeId: null,
+      });
     },
     [setPageState, state],
   );

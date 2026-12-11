@@ -21,6 +21,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+    dedupe: ["pixi.js"],
   },
   server: {
     port: 3001,

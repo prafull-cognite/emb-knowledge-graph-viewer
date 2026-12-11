@@ -63,4 +63,21 @@ describe('useLandingViewModel', () => {
 
     expect(result.current.canReveal).toBe(true);
   });
+
+  it('should navigate to the explorer', () => {
+    const onNavigateExplorer = vi.fn();
+    const { result } = renderHook(() =>
+      useLandingViewModel({
+        nodeCount: 0,
+        isLoading: false,
+        onNavigateExplorer,
+      }),
+    );
+
+    act(() => {
+      result.current.goToExplorer();
+    });
+
+    expect(onNavigateExplorer).toHaveBeenCalledOnce();
+  });
 });

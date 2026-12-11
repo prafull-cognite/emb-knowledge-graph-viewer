@@ -42,8 +42,10 @@ export {
 export { createPixiGraphRenderer } from './pixiRenderer';
 export {
   computeVisibleNodeIds,
+  countDrawableNodes,
   filterNodesByLegendVisibility,
 } from './visibleNodes';
+export { waitForElementSize } from './waitForElementSize';
 export type {
   ColorGroup,
   ForceLayoutEngine,

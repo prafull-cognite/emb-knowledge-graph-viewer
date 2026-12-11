@@ -5,8 +5,8 @@ import { parseAppPageState, usePageState } from './usePageState';
 
 describe('parseAppPageState', () => {
   it('should return defaults for missing or invalid JSON', () => {
-    expect(parseAppPageState(undefined).page).toBe('landing');
-    expect(parseAppPageState('not-json').page).toBe('landing');
+    expect(parseAppPageState(undefined).page).toBe('explorer');
+    expect(parseAppPageState('not-json').page).toBe('explorer');
     expect(parseAppPageState('{}').showIsolatedNodes).toBe(true);
   });
 

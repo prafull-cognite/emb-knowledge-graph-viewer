@@ -106,7 +106,7 @@ export function GraphSettingsPanel({ isOpen, onClose }: GraphSettingsPanelProps)
   if (!isOpen) return null;
 
   return (
-    <div className="absolute right-4 top-4 z-30 w-72 rounded-xl border bg-card-background shadow-lg backdrop-blur-md">
+    <div className="absolute right-4 top-4 z-30 w-72 rounded-xl border bg-card-background shadow-lg">
       <div className="flex items-center justify-between border-b px-3 py-2">
         <div className="flex items-center gap-1.5">
           <Settings className="h-3.5 w-3.5 text-foreground/60" />

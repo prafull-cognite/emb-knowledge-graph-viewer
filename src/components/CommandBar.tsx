@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Check,
   Search,
   PanelLeft,
   PanelRight,
@@ -51,6 +52,9 @@ import type {
 } from "@/lib/graphTypes";
 import { isCogniteCore3DView } from "@/lib/graphTypes";
 import type { Theme } from "@/hooks/useTheme";
+
+/** Matches the h-8 controls in the h-14 bar (search field, 3D viewer). */
+const commandSelectTextClass = "text-xs font-normal text-foreground";
 
 interface CommandBarProps {
   // Data Model
@@ -176,14 +180,15 @@ export function CommandBar({
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card-background px-5 backdrop-blur-sm">
+    <header className="flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-card-background px-3">
+      <div className="flex shrink-0 items-center gap-1.5">
       {/* Left: sidebar toggle + logo */}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 shrink-0"
             onClick={onToggleSidebar}
           >
             <PanelLeft
@@ -196,25 +201,27 @@ export function CommandBar({
         </TooltipContent>
       </Tooltip>
 
-      <div className="flex min-w-fit items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Share2 className="h-5 w-5 text-primary" />
-        <span className="text-base font-semibold tracking-tight">
+        <span className="hidden whitespace-nowrap text-base font-semibold tracking-tight min-[1180px]:inline">
           Fusion Graph Viewer
         </span>
         {onNavigateToLanding ? (
           <Button
             variant="outline"
             size="sm"
-            className="ml-2 h-7 text-xs"
+            className="ml-2 h-7 shrink-0 text-xs"
             onClick={onNavigateToLanding}
           >
-            Overview
+            3D viewer
           </Button>
         ) : null}
       </div>
+      </div>
 
-      <div className="mx-2 h-5 w-px bg-border" />
+      <div className="mx-1 h-5 w-px shrink-0 bg-border" />
 
+      <div className="flex min-w-0 flex-1 items-center gap-2">
       {/* Data Model selector */}
       <Select
         value={selectedModel ? makeModelKey(selectedModel) : undefined}
@@ -224,7 +231,7 @@ export function CommandBar({
         }}
         disabled={isLoadingModels}
       >
-        <SelectTrigger className="h-8 w-[280px] text-xs">
+        <SelectTrigger className={`h-8 w-[25.5%] min-w-0 shrink grow-0 border-border bg-background shadow-none data-[placeholder]:text-foreground [&_svg]:opacity-80 ${commandSelectTextClass}`}>
           <SelectValue
             placeholder={isLoadingModels ? "Loading..." : "Data Model"}
           />
@@ -234,15 +241,17 @@ export function CommandBar({
             <SelectPrimitive.Item
               key={makeModelKey(dm)}
               value={makeModelKey(dm)}
-              className="relative flex w-full cursor-default select-none flex-col items-start rounded-sm py-1.5 pl-2 pr-8 text-xs outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+              className={`relative flex w-full min-w-0 cursor-default select-none flex-col items-start rounded-sm py-1.5 pl-2 pr-8 outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 ${commandSelectTextClass}`}
             >
               <span className="absolute right-2 top-2 flex h-3.5 w-3.5 items-center justify-center">
                 <SelectPrimitive.ItemIndicator>
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"><path d="M11.4669 3.72684C11.7558 3.91574 11.8369 4.30308 11.648 4.59198L7.39799 11.092C7.29783 11.2452 7.13556 11.3467 6.95402 11.3699C6.77247 11.3931 6.58989 11.3355 6.45446 11.2124L3.70446 8.71241C3.44905 8.48022 3.43023 8.08494 3.66242 7.82953C3.89461 7.57412 4.28989 7.55529 4.5453 7.78749L6.75292 9.79441L10.6018 3.90792C10.7907 3.61902 11.178 3.53795 11.4669 3.72684Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" /></svg>
+                  <Check className="h-4 w-4" />
                 </SelectPrimitive.ItemIndicator>
               </span>
-              <SelectItemText>{dm.name || dm.externalId}</SelectItemText>
-              <span className="mt-0.5 text-[11px] text-foreground/60">
+              <SelectItemText className="block max-w-full truncate">
+                {dm.name || dm.externalId}
+              </SelectItemText>
+              <span className={`mt-0.5 max-w-full truncate ${commandSelectTextClass}`}>
                 {dm.space} · v{dm.version}
               </span>
             </SelectPrimitive.Item>
@@ -251,7 +260,7 @@ export function CommandBar({
       </Select>
 
       {/* View selector */}
-      <div className="flex items-center gap-1">
+      <div className="flex w-[28.33%] min-w-0 shrink grow-0 items-center gap-1">
         <Select
           value={selectedView ? makeViewKey(selectedView) : undefined}
           onValueChange={(value) => {
@@ -260,7 +269,7 @@ export function CommandBar({
           }}
           disabled={isLoadingViews || nodeViews.length === 0}
         >
-          <SelectTrigger className="h-8 w-[180px] text-xs">
+          <SelectTrigger className={`h-8 min-w-0 w-full border-border bg-background shadow-none data-[placeholder]:text-foreground [&_svg]:opacity-80 ${commandSelectTextClass}`}>
             <SelectValue
               placeholder={
                 isLoadingViews
@@ -275,11 +284,11 @@ export function CommandBar({
             {showCoreViews ? (
               <>
                 <SelectGroup>
-                  <SelectLabel className="text-[10px]">Views</SelectLabel>
+                  <SelectLabel className={commandSelectTextClass}>Views</SelectLabel>
                   {nodeViews
                     .filter((v) => !isCogniteCore3DView(v.space, v.externalId))
                     .map((v) => (
-                      <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className="text-xs">
+                      <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className={commandSelectTextClass}>
                         {v.name || v.externalId}
                       </SelectItem>
                     ))}
@@ -288,11 +297,11 @@ export function CommandBar({
                   <>
                     <SelectSeparator />
                     <SelectGroup>
-                      <SelectLabel className="text-[10px] text-foreground/60">
+                      <SelectLabel className={commandSelectTextClass}>
                         Cognite Core
                       </SelectLabel>
                       {coreViews.map((v) => (
-                        <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className="text-xs text-foreground/60">
+                        <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className={commandSelectTextClass}>
                           {v.name || v.externalId}
                         </SelectItem>
                       ))}
@@ -302,7 +311,7 @@ export function CommandBar({
               </>
             ) : (
               nodeViews.map((v) => (
-                <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className="text-xs">
+                <SelectItem key={makeViewKey(v)} value={makeViewKey(v)} className={commandSelectTextClass}>
                   {v.name || v.externalId}
                 </SelectItem>
               ))
@@ -315,7 +324,7 @@ export function CommandBar({
               <Button
                 variant="ghost"
                 size="icon"
-                className={`h-8 w-8 ${showCoreViews ? "text-link-foreground" : "text-foreground/60"}`}
+                className={`h-8 w-8 shrink-0 ${showCoreViews ? "text-link-foreground" : "text-foreground/60"}`}
                 onClick={() => setShowCoreViews((prev) => !prev)}
               >
                 <Layers className="h-3.5 w-3.5" />
@@ -329,20 +338,23 @@ export function CommandBar({
       </div>
 
       {/* Search */}
-      <div className="relative flex min-w-[220px] max-w-xl flex-1 items-center">
+      <div
+        className="relative flex shrink-0 grow-0 items-center overflow-hidden"
+        style={{ flex: "0 0 27.6%", width: "27.6%", maxWidth: "27.6%" }}
+      >
         <Input
           placeholder={
             !selectedModel
               ? "Select a model first"
               : !selectedView
                 ? "Select a view to search"
-                : `Search ${selectedView.name || selectedView.externalId}...`
+                : `Search ${selectedView.name || selectedView.externalId} nodes`
           }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={!selectedView || isSearching}
-          className="h-8 pr-8 text-xs"
+          className="h-8 w-full min-w-0 max-w-full pr-8 text-xs"
         />
         <button
           type="button"
@@ -357,17 +369,15 @@ export function CommandBar({
           )}
         </button>
       </div>
+      </div>
 
-      {/* Spacer */}
-      <div className="flex-1" />
-
-      {/* Origin history */}
+      <div className="flex shrink-0 items-center gap-1">
       {originHistory.length > 0 && (
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 relative">
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 relative">
                   <History className="h-4 w-4" />
                   <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-background text-[8px] font-bold text-foreground-on-primary">
                     {originHistory.length}
@@ -417,7 +427,7 @@ export function CommandBar({
 
       {/* Stats */}
       {(nodeCount > 0 || edgeCount > 0) && (
-        <div className="flex items-center gap-1.5">
+        <div className="hidden shrink-0 items-center gap-1.5 min-[1100px]:flex">
           <Badge variant="secondary" className="h-5 gap-1 px-1.5 text-[10px] font-normal">
             <span className="font-semibold">{nodeCount}</span> nodes
           </Badge>
@@ -434,7 +444,7 @@ export function CommandBar({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-foreground/60 hover:text-destructive"
+              className="h-8 w-8 shrink-0 text-foreground/60 hover:text-destructive"
               onClick={onClearGraph}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -444,7 +454,7 @@ export function CommandBar({
         </Tooltip>
       )}
 
-      <div className="h-5 w-px bg-border" />
+      <div className="h-5 w-px shrink-0 bg-border" />
 
       {/* Property panel toggle */}
       <Tooltip>
@@ -452,7 +462,7 @@ export function CommandBar({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 shrink-0"
             onClick={onTogglePropertyPanel}
           >
             <PanelRight
@@ -472,7 +482,7 @@ export function CommandBar({
             <Button
               variant={isGraphSettingsOpen ? 'secondary' : 'ghost'}
               size="icon"
-              className="h-8 w-8"
+              className="h-8 w-8 shrink-0"
               onClick={onOpenGraphSettings}
             >
               <Layers className="h-4 w-4" />
@@ -488,7 +498,7 @@ export function CommandBar({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 shrink-0"
             onClick={onOpenSettings}
           >
             <Settings className="h-4 w-4" />
@@ -503,7 +513,7 @@ export function CommandBar({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 shrink-0"
             onClick={cycleTheme}
           >
             <ThemeIcon className="h-4 w-4" />
@@ -513,6 +523,7 @@ export function CommandBar({
           Theme: {theme}
         </TooltipContent>
       </Tooltip>
+      </div>
     </header>
   );
 }

@@ -19,7 +19,7 @@ export function LandingSpacingControls({
 
   return (
     <div
-      className="pointer-events-auto absolute bottom-4 right-4 z-30 rounded-lg border border-border/60 bg-card-background/90 shadow-md backdrop-blur-sm"
+      className="pointer-events-auto absolute bottom-4 right-4 z-30 rounded-lg border border-border bg-card-background shadow-lg"
       data-testid="landing-spacing-controls"
     >
       <button

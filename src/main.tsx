@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
+// Strict CSP (Fusion hosted apps) — must run before any pixi.js / pixi-viewport import.
+import 'pixi.js/unsafe-eval';
+
 import App from './App.tsx';
 
 import './styles.css';
